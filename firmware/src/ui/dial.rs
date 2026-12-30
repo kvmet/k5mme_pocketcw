@@ -22,8 +22,8 @@ impl Ui {
     pub(super) fn dial_targets(&self) -> &'static [Target] {
         match (self.screen, &self.session) {
             (Screen::Home, _) => &super::home::TARGETS,
-            (Screen::Timing, _) => &SEND_FIRST,
-            (Screen::Qso | Screen::Hunt, _) => &RECEIVE_FIRST,
+            (Screen::Timing | Screen::Downpour | Screen::Qrm, _) => &SEND_FIRST,
+            (Screen::Qso | Screen::Hunt | Screen::Echo, _) => &RECEIVE_FIRST,
             (Screen::Receive, Some(Session::Receive(rx))) if rx.kind() == Kind::Koch => &KOCH,
             (Screen::Receive, _) => &RECEIVE_FIRST,
             (Screen::Ragchew, Some(Session::Ragchew(c))) if !c.quiz => &LISTEN,

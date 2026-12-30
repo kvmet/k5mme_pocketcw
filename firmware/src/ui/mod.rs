@@ -2,7 +2,10 @@
 //! progress, the menu, settings and system. Each event redraws only what it changed; a full
 //! redraw takes about 70 ms.
 
+mod best;
 mod dial;
+mod downpour;
+mod echo;
 mod exchange;
 mod footer;
 mod home;
@@ -11,6 +14,7 @@ mod letters;
 mod memory;
 mod menu;
 mod progress;
+mod qrm;
 mod qso;
 mod radio;
 mod ragchew;
@@ -27,6 +31,9 @@ use pocketcw_logic::{
     battery::Gauge,
     decoder::Decoded,
     dial::{KeyGuard, Target},
+    downpour::Downpour,
+    echo::Echo,
+    qrm::Qrm,
     input::Action,
     morse,
     letters::{Letters, RECORD_LEN as LETTERS_LEN},
@@ -77,6 +84,9 @@ enum Screen {
     Letters,
     Progress,
     Radio,
+    Downpour,
+    Qrm,
+    Echo,
 }
 
 /// The practice open on its screen, or paused while you are on another screen.
@@ -172,6 +182,13 @@ pub struct Ui {
     /// The stuck warning is showing for this contact.
     stuck_shown: [bool; 2],
     session: Option<Session>,
+    downpour: Downpour,
+    qrm: Qrm,
+    echo: Echo,
+    /// The best scores as last saved.
+    best_saved: [u16; best::GAMES],
+    /// The mark left where you cleared a character, until the next step.
+    spark: Option<(i32, i32)>,
     letters: Letters,
     /// `letters` as last saved.
     letters_saved: Letters,
@@ -251,6 +268,11 @@ impl Ui {
             contact_since: [None; 2],
             stuck_shown: [false; 2],
             session: None,
+            downpour: Downpour::new(),
+            qrm: Qrm::new(),
+            echo: Echo::new(),
+            best_saved: [0; best::GAMES],
+            spark: None,
             letters,
             letters_saved: letters,
             koch_window: (letters.level, (0, 0)),
@@ -288,6 +310,7 @@ impl Ui {
     pub fn draw(&mut self, lcd: &mut Lcd, s: &Settings) {
         self.shortcut = s.shortcut;
         self.theme.frame(lcd);
+        self.spark = None;
         match self.screen {
             Screen::Home => self.draw_home(lcd, s),
             Screen::Timing => self.draw_timing(lcd, s),
@@ -301,6 +324,9 @@ impl Ui {
             Screen::Letters => self.draw_letters(lcd, s),
             Screen::Progress => self.draw_progress(lcd, s),
             Screen::Radio => self.draw_radio(lcd, s),
+            Screen::Downpour => self.draw_downpour(lcd, s),
+            Screen::Qrm => self.draw_qrm(lcd, s),
+            Screen::Echo => self.draw_echo(lcd, s),
         }
         self.battery_shown = self.battery_icon();
         self.theme.battery(lcd, self.battery_shown);
@@ -342,6 +368,9 @@ impl Ui {
             Screen::Letters => self.letters_act(lcd, s, action),
             Screen::Progress => self.progress_act(lcd, s, action),
             Screen::Radio => self.radio_act(lcd, s, action),
+            Screen::Downpour => self.downpour_act(lcd, s, action),
+            Screen::Qrm => self.qrm_act(lcd, s, action),
+            Screen::Echo => self.echo_act(lcd, s, action),
         }
     }
 
@@ -365,6 +394,18 @@ impl Ui {
         }
         match (key, self.screen) {
             (0, _) => self.shortcut_act(lcd, s),
+            (1, Screen::Downpour) => {
+                self.downpour.set_best(0);
+                self.draw(lcd, s);
+            }
+            (1, Screen::Qrm) => {
+                self.qrm.set_best(0);
+                self.draw(lcd, s);
+            }
+            (1, Screen::Echo) => {
+                self.echo.set_best(0);
+                self.draw(lcd, s);
+            }
             (1, Screen::Letters) => {
                 self.letters.clear_stats();
                 self.draw(lcd, s);
@@ -447,7 +488,7 @@ impl Ui {
             (_, Screen::Home) if self.sending.is_some() => [""; 4],
             (true, _) => ["REPEAT"; 4],
             (false, Screen::Home) => [f1, "", if self.radio_available() { "RADIO" } else { "" }, ""],
-            (false, Screen::Letters | Screen::Timing) => [f1, "CLEAR", "", "HOME"],
+            (false, Screen::Letters | Screen::Timing | Screen::Downpour | Screen::Qrm | Screen::Echo) => [f1, "CLEAR", "", "HOME"],
             (false, Screen::Settings) if self.editing_text() => [f1, "", "CLEAR", "HOME"],
             (false, _) => [f1, "", "", "HOME"],
         };
@@ -509,6 +550,9 @@ impl Ui {
             Screen::Settings => self.settings_decoded(lcd, s, decoded),
             Screen::Receive => self.receive_decoded(lcd, s, decoded),
             Screen::Ragchew => self.ragchew_decoded(lcd, s, decoded),
+            Screen::Downpour => self.downpour_decoded(lcd, decoded),
+            Screen::Qrm => self.qrm_decoded(lcd, s, decoded),
+            Screen::Echo => self.echo_decoded(lcd, s, decoded),
             Screen::Menu | Screen::System | Screen::Letters | Screen::Progress | Screen::Radio => {}
         }
     }
@@ -601,6 +645,7 @@ impl Ui {
             Screen::Receive => self.receive_played(lcd, now_ms),
             Screen::Ragchew => self.ragchew_played(lcd, s, now_ms),
             Screen::Home => self.memory_played(lcd, now_ms),
+            Screen::Echo => self.echo_played(lcd),
             _ => {}
         }
     }
@@ -612,7 +657,7 @@ impl Ui {
             return Some(Command::Stop);
         }
         let play = self.play.take().or_else(|| self.qso_next_play(s)).or_else(|| self.hunt_next_play(s))?;
-        self.listening = matches!(self.screen, Screen::Receive | Screen::Ragchew | Screen::Qso | Screen::Hunt);
+        self.listening = matches!(self.screen, Screen::Receive | Screen::Ragchew | Screen::Qso | Screen::Hunt | Screen::Echo);
         Some(Command::Play(play))
     }
 
@@ -666,6 +711,8 @@ impl Ui {
             (Screen::Receive, Some(Session::Receive(rx))) => rx.deadline,
             (Screen::Ragchew, Some(Session::Ragchew(c))) => c.deadline,
             (Screen::Home, _) => self.sending?.again_at,
+            (Screen::Downpour, _) => self.downpour.deadline(),
+            (Screen::Qrm, _) => self.qrm.deadline(),
             _ => None,
         }
     }
@@ -695,6 +742,8 @@ impl Ui {
             Screen::Receive => self.receive_timeout(lcd, s, now_ms),
             Screen::Ragchew => self.ragchew_timeout(lcd, s, now_ms),
             Screen::Home => self.memory_timeout(lcd, s),
+            Screen::Downpour => self.downpour_timeout(lcd, s, now_ms),
+            Screen::Qrm => self.qrm_timeout(lcd, s, now_ms),
             _ => {}
         }
     }
@@ -736,6 +785,14 @@ impl Ui {
         }
         if screen != Screen::Settings {
             self.settings_from = None;
+        }
+        if screen != self.screen {
+            self.downpour.pause();
+            self.qrm.pause();
+            if self.screen == Screen::Echo {
+                self.echo.pause();
+                self.stop_players();
+            }
         }
         if self.sending.is_some() {
             self.sending = None;

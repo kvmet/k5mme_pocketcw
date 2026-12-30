@@ -41,6 +41,9 @@ impl Ui {
             Screen::Letters => "LETTERS",
             Screen::Progress => "PROGRESS",
             Screen::Radio => "RADIO",
+            Screen::Downpour => "DOWNPOUR",
+            Screen::Qrm => "QRM",
+            Screen::Echo => "ECHO",
         };
         let panel = match self.system.panel {
             Panel::Ips => "IPS",
