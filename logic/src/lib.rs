@@ -3,13 +3,16 @@
 
 pub mod adpcm;
 pub mod battery;
+pub mod best;
 pub mod board;
 pub mod buttons;
 pub mod config;
 pub mod decode_lines;
 pub mod decoder;
 pub mod dial;
+pub mod downpour;
 pub mod drill;
+pub mod echo;
 pub mod hand;
 pub mod hotline;
 pub mod hunt;
@@ -28,6 +31,7 @@ pub mod panel;
 pub mod player;
 pub mod progress;
 pub mod pwm;
+pub mod qrm;
 pub mod qso;
 pub mod ragchew;
 pub mod record;

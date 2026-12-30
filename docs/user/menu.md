@@ -1,6 +1,6 @@
 # Menu
 
-The menu is a top list and three lists it opens: RECEIVE, ON AIR and STATS. Each row shows the name of a screen or a list. A `>` at the right end marks a row that opens a list. Under the rows, a line tells you what the selected row holds, and a dimmer line names the work the idea came from.
+The menu is a top list and four lists it opens: RECEIVE, ON AIR, GAMES and STATS. Each row shows the name of a screen or a list. A `>` at the right end marks a row that opens a list. Under the rows, a line tells you what the selected row holds, and a dimmer line names the work the idea came from.
 
 To open the menu, press F4 (MENU) on the KEYER screen. F4 (BACK) on any other screen opens the list that holds that screen, with its row selected. SETTINGS is the exception: BACK returns to the screen you opened it from.
 
@@ -14,6 +14,7 @@ To open the menu, press F4 (MENU) on the KEYER screen. F4 (BACK) on any other sc
 | RECEIVE | The list of receive drills. | [Receive drills](receive.md) |
 | ON AIR | The list of on-air practice: activations, the hunt and ragchews. | See below |
 | TIMING | A zoomed timing tape and histograms of your keying. | [Timing](timing.md) |
+| GAMES | The list of games. | See below |
 | STATS | The list of your statistics. | See below |
 | SETTINGS | Every setting. | [Settings](settings.md) |
 | SYSTEM | Version, hardware checks and battery. | [System](system.md) |
@@ -46,6 +47,14 @@ See [Receive drills](receive.md).
 | CHEW | Listen to two stations ragchew. | [Ragchew](ragchew.md) |
 | QUIZ | A ragchew with a question about each over. | [Ragchew](ragchew.md) |
 | RADIO | What the decoder board of the Pro model hears, or what a computer sends as MIDI notes, decoded. This row shows only when DECODER BOARD is ON or USB OUT is not OFF. | [Radio](radio.md) |
+
+## GAMES
+
+| Row | Opens | Page |
+| - | - | - |
+| DOWNPOUR | Key the falling characters before they pile up. | [Downpour](downpour.md) |
+| QRM | Key the marching groups before they reach the floor. | [QRM](qrm.md) |
+| ECHO | Key back a sequence that grows by one each round. | [Echo](echo.md) |
 
 ## STATS
 

@@ -15,7 +15,7 @@ use crate::text::Text;
 use crate::theme::MAIN;
 
 const MENU_Y: i32 = 25;
-const MENU_STEP: i32 = 21;
+const MENU_STEP: i32 = 20;
 const ABOUT_Y: i32 = 190;
 const CREDIT_Y: i32 = 204;
 
@@ -25,8 +25,9 @@ pub(super) enum List {
     Receive,
     OnAir,
     Stats,
+    Games,
 }
-pub(super) const LISTS: usize = 4;
+pub(super) const LISTS: usize = 5;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Item {
@@ -47,11 +48,12 @@ const fn row(name: &'static str, about: &'static str, credit: &'static str, item
     Row { name, about, credit, item }
 }
 
-const TOP: [Row; 7] = [
+const TOP: [Row; 8] = [
     row("RESUME", "PICK UP WHERE YOU LEFT OFF", "", Item::Resume),
     row("RECEIVE", "KOCH  WORDS  CALLS  NINJA  HEAD", "", Item::List(List::Receive)),
     row("ON AIR", "POTA  SOTA  HUNT  CHEW  QUIZ", "", Item::List(List::OnAir)),
     row("TIMING", "ZOOMED TAPE AND HISTOGRAMS", "", Item::Open(Screen::Timing)),
+    row("GAMES", "DOWNPOUR  QRM  ECHO", "", Item::List(List::Games)),
     row("STATS", "LETTER ACCURACY AND PROGRESS", "", Item::List(List::Stats)),
     row("SETTINGS", "KEYER, SOUND, MEMORIES, CALL, THEME", "", Item::Open(Screen::Settings)),
     row("SYSTEM", "VERSION  HARDWARE CHECKS  BATTERY", "", Item::Open(Screen::System)),
@@ -80,12 +82,19 @@ const STATS: [Row; 2] = [
     row("PROGRESS", "PRACTICE TIME AND SESSION TOTALS", "", Item::Open(Screen::Progress)),
 ];
 
+const GAMES: [Row; 3] = [
+    row("DOWNPOUR", "KEY THE FALLING CHARACTERS", "", Item::Open(Screen::Downpour)),
+    row("QRM", "KEY THE MARCHING GROUPS", "", Item::Open(Screen::Qrm)),
+    row("ECHO", "KEY BACK A GROWING SEQUENCE", "", Item::Open(Screen::Echo)),
+];
+
 fn rows(list: List) -> &'static [Row] {
     match list {
         List::Top => &TOP,
         List::Receive => &RECEIVE,
         List::OnAir => &ON_AIR,
         List::Stats => &STATS,
+        List::Games => &GAMES,
     }
 }
 
@@ -95,10 +104,11 @@ fn title(list: List) -> &'static str {
         List::Receive => "RECEIVE",
         List::OnAir => "ON AIR",
         List::Stats => "STATS",
+        List::Games => "GAMES",
     }
 }
 
-const ALL: [List; LISTS] = [List::Top, List::Receive, List::OnAir, List::Stats];
+const ALL: [List; LISTS] = [List::Top, List::Receive, List::OnAir, List::Stats, List::Games];
 
 impl Session {
     fn item(&self) -> Item {

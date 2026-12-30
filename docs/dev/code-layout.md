@@ -29,6 +29,7 @@ When you add code, put it in `logic` unless it needs a register, a pin or the sc
 | `synth`, `volume` | Mixes the sidetone, up to four stations, band noise and fading into one signal. Maps volume levels to codec registers. |
 | `adpcm` | Decodes voice clips, plays several in turn, and raises their sample rate by a whole factor. |
 | `pack` | The content pack format: header, word list and voice clips. |
+| `downpour`, `qrm`, `echo`, `best` | The falling character, marching group and repeat-back games, and their best score record. |
 | `drill`, `letters`, `ragchew` | Receive drills, Koch levels, letter statistics, and ragchew QSOs. |
 | `qso`, `hunt` | The bots for activating and for hunting. |
 | `progress` | Practice history, one slot per session. |

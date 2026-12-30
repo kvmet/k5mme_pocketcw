@@ -4,10 +4,12 @@ use core::sync::atomic::{AtomicBool, AtomicU8, Ordering};
 
 use pocketcw_logic::{
     battery::{self, Gauge},
+    best, downpour, echo,
     letters::{self, Letters},
     memories::{self, Memories},
     panel::{self, Panel},
     progress::{self, History},
+    qrm,
     settings::{self, Settings},
 };
 
@@ -33,9 +35,21 @@ const _: () = assert!(BOOT_COUNT_ADDRESS as usize % eeprom::PAGE + settings::BOO
 pub const PANEL_ADDRESS: u16 = 0x7B0;
 const _: () = assert!(BOOT_COUNT_ADDRESS as usize + settings::BOOT_RECORD_LEN <= PANEL_ADDRESS as usize);
 const _: () = assert!(PANEL_ADDRESS as usize % eeprom::PAGE + panel::RECORD_LEN <= eeprom::PAGE);
-/// The end of the panel record's bytes; the rest of the EEPROM is free.
+/// The end of the panel record's bytes.
 const PANEL_END: u16 = 0x7C0;
 const _: () = assert!(PANEL_ADDRESS as usize + panel::RECORD_LEN <= PANEL_END as usize);
+pub const DOWNPOUR_ADDRESS: u16 = PANEL_END;
+const QRM_ADDRESS: u16 = 0x7D0;
+const ECHO_ADDRESS: u16 = 0x7E0;
+/// The end of the best scores' bytes; the rest of the EEPROM is free.
+const ECHO_END: u16 = 0x7F0;
+/// The games' best score records, in the order `Ui` numbers them.
+pub const BEST_ADDRESSES: [u16; 3] = [DOWNPOUR_ADDRESS, QRM_ADDRESS, ECHO_ADDRESS];
+const _: () = assert!(DOWNPOUR_ADDRESS as usize % eeprom::PAGE + best::RECORD_LEN <= eeprom::PAGE);
+const _: () = assert!(QRM_ADDRESS as usize % eeprom::PAGE + best::RECORD_LEN <= eeprom::PAGE);
+const _: () = assert!(ECHO_ADDRESS as usize % eeprom::PAGE + best::RECORD_LEN <= eeprom::PAGE);
+const _: () = assert!(DOWNPOUR_ADDRESS as usize + best::RECORD_LEN <= QRM_ADDRESS as usize);
+const _: () = assert!(QRM_ADDRESS as usize + best::RECORD_LEN <= ECHO_ADDRESS as usize);
 
 /// Bytes a record at `address` owns, up to `next`.
 const fn span(address: u16, next: u16) -> usize {
@@ -57,6 +71,8 @@ pub struct Saved {
     pub battery_full: Option<u16>,
     /// The panel chosen with F2 at power-on, when it differs from the board's.
     pub panel: Option<Panel>,
+    /// The games' best scores: DOWNPOUR, QRM, ECHO.
+    pub bests: [u16; 3],
 }
 
 /// Reads every record and counts this boot. Also returns whether the EEPROM worked. An
@@ -91,13 +107,22 @@ pub fn load(bus: &mut I2c) -> (Saved, bool) {
     let mut slot = [0u8; span(PANEL_ADDRESS, PANEL_END)];
     read(bus, PANEL_ADDRESS, &mut slot);
     let panel = panel::decode(&slot);
+    let mut slot = [0u8; span(DOWNPOUR_ADDRESS, QRM_ADDRESS)];
+    read(bus, DOWNPOUR_ADDRESS, &mut slot);
+    let downpour_best = best::decode(downpour::MAGIC, &slot).unwrap_or(0);
+    let mut slot = [0u8; span(QRM_ADDRESS, ECHO_ADDRESS)];
+    read(bus, QRM_ADDRESS, &mut slot);
+    let qrm_best = best::decode(qrm::MAGIC, &slot).unwrap_or(0);
+    let mut slot = [0u8; span(ECHO_ADDRESS, ECHO_END)];
+    read(bus, ECHO_ADDRESS, &mut slot);
+    let bests = [downpour_best, qrm_best, best::decode(echo::MAGIC, &slot).unwrap_or(0)];
     let mut slot = [0u8; span(BOOT_COUNT_ADDRESS, PANEL_ADDRESS)];
     read(bus, BOOT_COUNT_ADDRESS, &mut slot);
     let boot_count = settings::decode_boot_count(&slot).unwrap_or(settings.boot_count);
     settings.boot_count = boot_count.wrapping_add(1);
     WRITABLE.store(reads_ok, Ordering::Relaxed);
     let ok = write(bus, BOOT_COUNT_ADDRESS, &settings::encode_boot_count(settings.boot_count));
-    (Saved { settings, letters, history, memories, battery_full, panel }, ok)
+    (Saved { settings, letters, history, memories, battery_full, panel, bests }, ok)
 }
 
 /// Writes a record; false when it failed or a startup read failed.
