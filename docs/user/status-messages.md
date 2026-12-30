@@ -22,6 +22,7 @@ Each of these messages means a write to the memory chip failed. The device keeps
 | `MEMORIES NOT SAVED` | Your [memories](memories.md). |
 | `LETTER STATS NOT SAVED` | Your [letter statistics](letters.md) and Koch level. |
 | `PROGRESS NOT SAVED` | This session in [Progress](progress.md). |
+| `BEST SCORE NOT SAVED` | Your best score in [Downpour](downpour.md), [QRM](qrm.md) or [Echo](echo.md). |
 | `BATTERY CALIBRATION NOT SAVED` | The full point of the battery gauge. |
 
 When a save fails at power off, the device waits 3 seconds before it turns off, so you can read the message. If these messages come again and again, look at the EEPROM row on the [System](system.md) screen.

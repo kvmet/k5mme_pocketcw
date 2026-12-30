@@ -1,7 +1,7 @@
 //! The bottom of every screen: the input row with its state badge, then the footer line. A
 //! status message takes the footer line for a while, then the screen's own footer comes back.
 
-use pocketcw_logic::ticks;
+use pocketcw_logic::{echo::State, ticks};
 
 use super::{COLS, Screen, Session, Ui};
 use crate::gfx::{TINY_H, TINY_W, rect, tiny};
@@ -77,6 +77,11 @@ impl Ui {
             (Screen::Ragchew, Some(Session::Ragchew(c))) => c.badge(),
             (Screen::Qso, Some(Session::Qso(q))) => q.badge(),
             (Screen::Hunt, Some(Session::Hunt(h))) => h.badge(),
+            (Screen::Echo, _) => match self.echo.state() {
+                State::Playing => "LISTEN",
+                State::Answering => "YOUR TURN",
+                _ => "",
+            },
             _ => "",
         }
     }

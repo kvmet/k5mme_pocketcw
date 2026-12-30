@@ -16,7 +16,10 @@ The vendor firmware uses 0x000 to 0x367. PocketCW keeps its records above that (
 | 0x780 | Battery full point | `Rb` |
 | 0x7A0 | Boot count | `Rc` |
 | 0x7B0 | Panel choice | `Rp` |
-| 0x7C0 up | Free | |
+| 0x7C0 | Best Downpour score | `Rd` |
+| 0x7D0 | Best QRM score | `Rq` |
+| 0x7E0 | Best Echo score | `Re` |
+| 0x7F0 up | Free | |
 
 Each record owns the bytes up to the next address, and startup reads all of them. So a longer record from later firmware still reads whole. Asserts in `store.rs` stop the build when a record grows into the next one.
 

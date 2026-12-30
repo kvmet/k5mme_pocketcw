@@ -903,7 +903,7 @@ mod app {
         system: SystemInfo,
         mut devices: Devices,
     ) {
-        let Saved { mut settings, letters, history, memories, battery_full, .. } = saved;
+        let Saved { mut settings, letters, history, memories, battery_full, bests, .. } = saved;
         let checks = boot_checks(&system, &settings);
         let theme = Theme::new(settings.style, settings.palette, settings.boot_count);
         let stripes = palette_stripes(settings.palette, settings.boot_count);
@@ -933,6 +933,7 @@ mod app {
         let gauge = Gauge::new(battery_full, TICKS.load(Ordering::Relaxed));
         let pack = Pack::open(&mut lcd);
         let mut ui = Ui::new(&settings, system, letters, history, memories, gauge, pack);
+        ui.load_best(bests);
         ui.poll(&mut lcd, read_battery(&mut devices.adc), TICKS.load(Ordering::Relaxed));
         let mut poll_at = Mono::now() + POLL_MS.millis();
         ui.draw(&mut lcd, &settings);
@@ -1047,6 +1048,7 @@ mod app {
             save_letters(&mut ui, &mut lcd, &mut bus, false);
             save_history(&mut ui, &mut lcd, &mut bus, false);
             save_memories(&mut ui, &mut lcd, &mut bus, false);
+            save_best(&mut ui, &mut lcd, &mut bus, false);
             // One lock for all of them, so the tick never sees the gap between a stop and the play
             // after it and reports that play as finished.
             let mut stopped = false;
@@ -1292,6 +1294,7 @@ mod app {
             save_letters(ui, lcd, bus, true),
             save_history(ui, lcd, bus, true),
             save_memories(ui, lcd, bus, true),
+            save_best(ui, lcd, bus, true),
         ];
         if saved.contains(&false) {
             clock::delay_ms(FAILED_SAVE_NOTICE_MS);
@@ -1404,6 +1407,16 @@ mod app {
 
     fn save_memories(ui: &mut Ui, lcd: &mut Lcd, bus: &mut I2c, now: bool) -> bool {
         ui.take_memories(now).is_none_or(|record| save_record(ui, lcd, bus, store::MEMORIES_ADDRESS, &record, "MEMORIES NOT SAVED"))
+    }
+
+    fn save_best(ui: &mut Ui, lcd: &mut Lcd, bus: &mut I2c, now: bool) -> bool {
+        let mut saved = true;
+        for (game, address) in store::BEST_ADDRESSES.into_iter().enumerate() {
+            if let Some(record) = ui.take_best(game, now) {
+                saved &= save_record(ui, lcd, bus, address, &record, "BEST SCORE NOT SAVED");
+            }
+        }
+        saved
     }
 
     fn save_history(ui: &mut Ui, lcd: &mut Lcd, bus: &mut I2c, now: bool) -> bool {
